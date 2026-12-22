@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Domestic Air Index &amp; Trend Predictor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="is-login">
+  <!-- Real Backend Auth Login View -->
+  <main id="loginScreen" class="login-screen" aria-label="Account sign in">
+    <section class="glass-panel login-card">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+        </svg>
+      </div>
+      <h1>Domestic Air Index</h1>
+      <p id="loginSubtitle" class="login-subtitle">Sign in to view live fares and 7-day trends.</p>
+
+      <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <button type="button" id="tabLogin" class="auth-tab is-active" role="tab" aria-selected="true">Sign in</button>
+        <button type="button" id="tabRegister" class="auth-tab" role="tab" aria-selected="false">Create account</button>
+      </div>
+
+      <form id="loginForm" class="login-form" novalidate>
+        <label for="usernameInput" class="field-label">Username</label>
+        <input
+          type="text"
+          id="usernameInput"
+          placeholder="e.g. rohan"
+          maxlength="30"
+          autocomplete="username"
+          autofocus
+        />
+
+        <label for="passwordInput" class="field-label field-label--spaced">Password</label>
+        <input
+          type="password"
+          id="passwordInput"
+          placeholder="Enter your password"
+          maxlength="128"
+          autocomplete="current-password"
+        />
+
+        <div id="authHint" class="auth-hint is-hidden">Username: 2&ndash;30 chars &bull; Password: 6+ chars</div>
+        <div id="loginError" class="login-error" role="alert"></div>
+        <button type="submit" id="authSubmitBtn" class="btn-primary login-btn">
+          <span id="authSubmitLabel">Sign in</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="m13 6 6 6-6 6" />
+          </svg>
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Main Flight Dashboard View -->
+  <div id="dashboardApp" class="container glass-panel is-hidden">
+    <header class="header-row">
+      <div class="title-group">
+        <div class="brand-mark brand-mark--sm" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+          </svg>
+        </div>
+        <div>
+          <h1>Domestic Air Index</h1>
+          <p class="header-subtitle">Route fare intelligence &amp; 7-day trend predictor</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="sourceBadge" class="badge">SOURCE: --</span>
+        <div class="user-pill">
+          <span class="user-avatar" id="userAvatar" aria-hidden="true">U</span>
+          <span id="userGreeting" class="user-name">User</span>
+          <button type="button" id="logoutBtn" class="btn-ghost" title="Sign out">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="control-group control-group--route">
+        <label for="route" class="sr-only">Flight route</label>
+        <select id="route" onchange="fetchIndex()">
+          <option value="BOM-DEL">Mumbai (BOM) &rarr; Delhi (DEL)</option>
+          <option value="PNQ-BLR">Pune (PNQ) &rarr; Bengaluru (BLR)</option>
+          <option value="DEL-BLR">Delhi (DEL) &rarr; Bengaluru (BLR)</option>
+          <option value="DEL-GOI">Delhi (DEL) &rarr; Goa (GOI)</option>
+          <option value="BOM-BLR">Mumbai (BOM) &rarr; Bengaluru (BLR)</option>
+        </select>
+      </div>
+
+      <div class="days-field" title="Days until departure">
+        <label for="days" class="sr-only">Days to departure</label>
+        <input type="number" id="days" value="10" min="1" max="90" />
+        <span class="days-unit">days</span>
+      </div>
+
+      <button type="button" id="analyzeBtn" class="btn-primary" onclick="fetchIndex()">Analyze Route</button>
+    </div>
+
+    <div id="adviceBanner" class="banner orange">Loading market data...</div>
+
+    <section class="cards" aria-label="Route metrics">
+      <div class="card">
+        <h3>Air Index (0&ndash;100)</h3>
+        <div class="val" id="airIndex">--</div>
+        <div class="meter-bg"><div id="indexMeter" class="meter-fill"></div></div>
+      </div>
+      <div class="card">
+        <h3>Current Fare</h3>
+        <div class="val" id="livePrice">--</div>
+      </div>
+      <div class="card">
+        <h3>30-Day Avg</h3>
+        <div class="val" id="avgPrice">--</div>
+      </div>
+      <div class="card">
+        <h3>7-Day Trend</h3>
+        <div class="val" id="trend">--</div>
+      </div>
+    </section>
+
+    <section class="chart-panel" aria-label="Fare trend chart">
+      <div class="legend">
+        <span><i class="dot dot--hist"></i>Historical Fare (₹)</span>
+        <span><i class="dot dot--fcst"></i>7-Day Predicted Trend (₹)</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="trendChart" width="860" height="290"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE =
+      window.location.protocol.startsWith("http") && window.location.port === "8000"
+        ? window.location.origin
+        : "http://127.0.0.1" + ":8000";
+    const TOKEN_KEY = "airIndexToken";
+    let authMode = "login";
+    let lastChartData = null;
+
+    function getToken() {
+      try {
+        return localStorage.getItem(TOKEN_KEY) || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function setToken(token) {
+      try {
+        if (token) localStorage.setItem(TOKEN_KEY, token);
+        else localStorage.removeItem(TOKEN_KEY);
+      } catch (e) {
+        /* ignore storage restrictions */
+      }
+    }
+
+    function authHeaders() {
+      const token = getToken();
+      return token ? { Authorization: "Bearer " + token } : {};
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isRegister = mode === "register";
+      const tabLogin = document.getElementById("tabLogin");
+      const tabRegister = document.getElementById("tabRegister");
+      const subtitle = document.getElementById("loginSubtitle");
+      const submitLabel = document.getElementById("authSubmitLabel");
+      const passwordInput = document.getElementById("passwordInput");
+      const authHint = document.getElementById("authHint");
+      const error = document.getElementById("loginError");
+
+      tabLogin.classList.toggle("is-active", !isRegister);
+      tabLogin.setAttribute("aria-selected", String(!isRegister));
+      tabRegister.classList.toggle("is-active", isRegister);
+      tabRegister.setAttribute("aria-selected", String(isRegister));
+
+      subtitle.textContent = isRegister
+        ? "Create an account to save your session and analyze fares."
+        : "Sign in to view live fares and 7-day trends.";
+      submitLabel.textContent = isRegister ? "Create account" : "Sign in";
+      passwordInput.placeholder = isRegister ? "At least 6 characters" : "Enter your password";
+      passwordInput.autocomplete = isRegister ? "new-password" : "current-password";
+      authHint.classList.toggle("is-hidden", !isRegister);
+      error.textContent = "";
+    }
+
+    function showDashboard(username) {
+      const loginScreen = document.getElementById("loginScreen");
+      const dashboardApp = document.getElementById("dashboardApp");
+      const userGreeting = document.getElementById("userGreeting");
+      const userAvatar = document.getElementById("userAvatar");
+
+      userGreeting.textContent = username;
+      userAvatar.textContent = username.charAt(0).toUpperCase();
+
+      document.body.classList.remove("is-login");
+      loginScreen.classList.add("is-hidden");
+      dashboardApp.classList.remove("is-hidden");
+
+      fetchIndex();
+    }
+
+    function showLogin(message) {
+      const loginScreen = document.getElementById("loginScreen");
+      const dashboardApp = document.getElementById("dashboardApp");
+      const usernameInput = document.getElementById("usernameInput");
+      const passwordInput = document.getElementById("passwordInput");
+      const loginError = document.getElementById("loginError");
+
+      document.body.classList.add("is-login");
+      dashboardApp.classList.add("is-hidden");
+      loginScreen.classList.remove("is-hidden");
+      passwordInput.value = "";
+      loginError.textContent = message || "";
+      setTimeout(() => usernameInput.focus(), 80);
+    }
+
+    document.getElementById("tabLogin").addEventListener("click", function () {
+      setAuthMode("login");
+    });
+
+    document.getElementById("tabRegister").addEventListener("click", function () {
+      setAuthMode("register");
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const usernameInput = document.getElementById("usernameInput");
+      const passwordInput = document.getElementById("passwordInput");
+      const submitBtn = document.getElementById("authSubmitBtn");
+      const submitLabel = document.getElementById("authSubmitLabel");
+      const error = document.getElementById("loginError");
+
+      const username = usernameInput.value.replace(/\s+/g, " ").trim();
+      const password = passwordInput.value;
+
+      if (!username || !password) {
+        error.textContent = "Please enter both username and password.";
+        (!username ? usernameInput : passwordInput).focus();
+        return;
+      }
+
+      if (authMode === "register" && username.length < 2) {
+        error.textContent = "Username must be at least 2 characters long.";
+        usernameInput.focus();
+        return;
+      }
+
+      if (authMode === "register" && password.length < 6) {
+        error.textContent = "Password must be at least 6 characters long.";
+        passwordInput.focus();
+        return;
+      }
+
+      const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+      error.textContent = "";
+      submitBtn.disabled = true;
+      submitLabel.textContent = authMode === "register" ? "Creating..." : "Signing in...";
+
+      try {
+        const res = await fetch(API_BASE + endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: username, password: password }),
+        });
+
+        let payload = {};
+        try {
+          payload = await res.json();
+        } catch (e) {
+          payload = {};
+        }
+
+        if (!res.ok) {
+          throw new Error(payload.detail || "Authentication failed (" + res.status + ").");
+        }
+
+        setToken(payload.token);
+        passwordInput.value = "";
+        showDashboard(payload.username);
+      } catch (err) {
+        const msg =
+          err instanceof TypeError
+            ? "Cannot reach backend server. Run start.bat first."
+            : err.message;
+        error.textContent = msg;
+      } finally {
+        submitBtn.disabled = false;
+        submitLabel.textContent = authMode === "register" ? "Create account" : "Sign in";
+      }
+    });
+
+    ["usernameInput", "passwordInput"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () {
+        const error = document.getElementById("loginError");
+        if (error.textContent) error.textContent = "";
+      });
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async function () {
+      const headers = authHeaders();
+      setToken("");
+      showLogin();
+      if (headers.Authorization) {
+        try {
+          await fetch(API_BASE + "/api/auth/logout", {
+            method: "POST",
+            headers: headers,
+          });
+        } catch (e) {
+          /* ignore offline logout error */
+        }
+      }
+    });
+
+    document.getElementById("days").addEventListener("keydown", function (event) {
+      if (event.key === "Enter") fetchIndex();
+    });
+
+    async function fetchIndex() {
+      const banner = document.getElementById("adviceBanner");
+      const analyzeBtn = document.getElementById("analyzeBtn");
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "Analyzing...";
+
+      try {
+        const route = document.getElementById("route").value;
+        const days = document.getElementById("days").value;
+        const params = new URLSearchParams({ route: route, days_to_departure: days });
+        const apiUrl = API_BASE + "/api/analyze?" + params.toString();
+
+        const res = await fetch(apiUrl, { headers: authHeaders() });
+        if (res.status === 401) {
+          setToken("");
+          showLogin("Session expired. Please sign in again.");
+          return;
+        }
+        if (!res.ok) throw new Error("Server returned status " + res.status);
+        const data = await res.json();
+
+        document.getElementById("airIndex").innerText = data.air_index + " / 100";
+        document.getElementById("livePrice").innerText = "₹" + data.live_price.toLocaleString("en-IN");
+        document.getElementById("avgPrice").innerText = "₹" + data.avg_30d.toLocaleString("en-IN");
+        document.getElementById("trend").innerText = data.trend;
+
+        const badge = document.getElementById("sourceBadge");
+        badge.innerText = "SOURCE: " + data.data_source;
+        badge.className = data.data_source.startsWith("LIVE") ? "badge live" : "badge";
+
+        const meter = document.getElementById("indexMeter");
+        meter.style.width = Math.max(4, Math.min(100, data.air_index)) + "%";
+        meter.style.background =
+          data.status_color === "green"
+            ? "#16a34a"
+            : data.status_color === "red"
+              ? "#dc2626"
+              : "#d97706";
+
+        banner.innerText = data.advice;
+        banner.className = "banner " + data.status_color;
+
+        lastChartData = data;
+        drawNativeChart(data);
+      } catch (err) {
+        banner.innerText = "Error: " + err.message;
+        banner.className = "banner red";
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Analyze Route";
+      }
+    }
+
+    function drawNativeChart(data) {
+      const canvas = document.getElementById("trendChart");
+      const rect = canvas.getBoundingClientRect();
+      const cssW = Math.max(Math.round(rect.width), 320);
+      const cssH = Math.max(Math.round(rect.height), 220);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const padL = 64, padR = 22, padT = 22, padB = 34;
+      const plotW = cssW - padL - padR;
+      const plotH = cssH - padT - padB;
+
+      const hist = data.historical_prices;
+      const fut = data.forecast_prices;
+      const allPrices = hist.concat(fut);
+      const minP = Math.floor(Math.min.apply(null, allPrices) * 0.94);
+      const maxP = Math.ceil(Math.max.apply(null, allPrices) * 1.06);
+      const span = Math.max(maxP - minP, 1);
+      const totalPts = hist.length + fut.length;
+
+      function getX(idx) {
+        return padL + (idx / Math.max(totalPts - 1, 1)) * plotW;
+      }
+      function getY(val) {
+        return cssH - padB - ((val - minP) / span) * plotH;
+      }
+
+      // Soft glass gridlines & rupee labels
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.11)";
+      ctx.fillStyle = "rgba(226, 232, 240, 0.78)";
+      ctx.font = '500 11.5px "Inter", "Segoe UI", system-ui, sans-serif';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const val = Math.round(minP + (span * g) / 4);
+        const y = getY(val);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(cssW - padR, y);
+        ctx.stroke();
+        ctx.fillText("₹" + val.toLocaleString("en-IN"), 8, y + 4);
+      }
+
+      const todayX = getX(hist.length - 1);
+      const todayY = getY(hist.at(-1));
+
+      // Subtle vertical "Today" reference marker
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(todayX, padT);
+      ctx.lineTo(todayX, cssH - padB);
+      ctx.stroke();
+      ctx.restore();
+
+      // Translucent sky gradient area under historical fare curve
+      const areaGrad = ctx.createLinearGradient(0, padT, 0, cssH - padB);
+      areaGrad.addColorStop(0, "rgba(125, 211, 252, 0.30)");
+      areaGrad.addColorStop(1, "rgba(125, 211, 252, 0.01)");
+
+      ctx.beginPath();
+      hist.forEach(function (price, i) {
+        const x = getX(i);
+        const y = getY(price);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineTo(todayX, cssH - padB);
+      ctx.lineTo(getX(0), cssH - padB);
+      ctx.closePath();
+      ctx.fillStyle = areaGrad;
+      ctx.fill();
+
+      // Historical fare line
+      ctx.save();
+      ctx.beginPath();
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(56, 189, 248, 0.55)";
+      ctx.shadowBlur = 10;
+      hist.forEach(function (price, i) {
+        const x = getX(i);
+        const y = getY(price);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // 7-day predicted trend line
+      ctx.save();
+      ctx.beginPath();
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.setLineDash([6, 5]);
+      ctx.shadowColor = "rgba(251, 191, 36, 0.55)";
+      ctx.shadowBlur = 10;
+      ctx.moveTo(todayX, todayY);
+      fut.forEach(function (price, j) {
+        ctx.lineTo(getX(hist.length + j), getY(price));
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // Subtle glowing endpoint markers
+      function drawMarker(x, y, color) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawMarker(todayX, todayY, "#38bdf8");
+      if (fut.length > 0) {
+        drawMarker(getX(totalPts - 1), getY(fut.at(-1)), "#fbbf24");
+      }
+
+      // X-axis date labels
+      const allDates = data.historical_dates.concat(data.future_dates);
+      ctx.fillStyle = "rgba(226, 232, 240, 0.78)";
+      ctx.textAlign = "left";
+      ctx.fillText(allDates.at(0), padL, cssH - 11);
+      ctx.textAlign = "center";
+      ctx.fillText("Today", todayX, cssH - 11);
+      ctx.textAlign = "right";
+      ctx.fillText(allDates.at(-1), cssW - padR, cssH - 11);
+      ctx.textAlign = "left";
+    }
+
+    let resizeTimer = null;
+    window.addEventListener("resize", function () {
+      if (!lastChartData) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        drawNativeChart(lastChartData);
+      }, 120);
+    });
+
+    // Boot: verify saved backend session token before showing dashboard
+    async function restoreSession() {
+      const token = getToken();
+      if (!token) {
+        showLogin();
+        return;
+      }
+      try {
+        const res = await fetch(API_BASE + "/api/auth/me", { headers: authHeaders() });
+        if (!res.ok) {
+          setToken("");
+          showLogin();
+          return;
+        }
+        const user = await res.json();
+        showDashboard(user.username);
+      } catch (err) {
+        showLogin("Cannot reach backend server. Run start.bat first.");
+      }
+    }
+
+    restoreSession();
+  </script>
+</body>
+</html>
