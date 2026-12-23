@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+*.pyc
+backend/air_index.db
+.env
+.vscode/
